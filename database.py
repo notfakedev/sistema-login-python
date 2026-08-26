@@ -1,4 +1,5 @@
 import sqlite3
+import bcrypt
 
 
 def criar_banco():
@@ -15,13 +16,23 @@ def criar_banco():
         )
     """)
 
+    # Cria a senha do administrador usando bcrypt
+    senha_admin = bcrypt.hashpw(
+        "admin123".encode("utf-8"),
+        bcrypt.gensalt()
+    )
+
     # Cria a conta principal de administrador
     cursor.execute(
         """
         INSERT OR IGNORE INTO usuarios (usuario, senha, tipo)
         VALUES (?, ?, ?)
         """,
-        ("admin", "admin123", "admin")
+        (
+         "admin",
+         senha_admin.decode("utf-8"),
+         "admin"
+        ) 
     )
 
     conexao.commit()
@@ -33,13 +44,15 @@ def cadastrar_usuario(usuario, senha):
 
     cursor = conexao.cursor()
 
+    senha_hash = bcrypt.hashpw(senha.encode("utf-8"), bcrypt.gensalt())
+
     try:
         cursor.execute(
             """
             INSERT INTO usuarios (usuario, senha)
             VALUES (?, ?)
             """,
-            (usuario, senha)
+            (usuario, senha_hash.decode("utf-8"))
         )
 
         conexao.commit()
@@ -60,11 +73,11 @@ def verificar_login(usuario, senha):
 
     cursor.execute(
         """
-        SELECT usuario, tipo
+        SELECT usuario, senha, tipo
         FROM usuarios
-        WHERE usuario = ? AND senha = ?
+        WHERE usuario = ?
         """,
-        (usuario, senha)
+        (usuario,)
     )
 
     resultado = cursor.fetchone()
@@ -72,7 +85,13 @@ def verificar_login(usuario, senha):
     conexao.close()
 
     if resultado:
-        return resultado
+        usuario_banco, senha_hash, tipo = resultado
+
+        if bcrypt.checkpw(
+            senha.encode("utf-8"),
+            senha_hash.encode("utf-8")
+        ):
+            return usuario_banco, tipo
 
     return None
 
@@ -123,6 +142,11 @@ def editar_usuario(id_usuario, novo_usuario, nova_senha):
 
     cursor = conexao.cursor()
 
+    senha_hash = bcrypt.hashpw(
+        nova_senha.encode("utf-8"),
+        bcrypt.gensalt()
+    )
+
     try:
 
         cursor.execute(
@@ -133,7 +157,7 @@ def editar_usuario(id_usuario, novo_usuario, nova_senha):
             """,
             (
                 novo_usuario,
-                nova_senha,
+                senha_hash.decode("utf-8"),
                 id_usuario,
                 "admin"
             )
@@ -181,3 +205,4 @@ def excluir_usuario(id_usuario):
 
 if __name__ == "__main__":
     criar_banco()
+   

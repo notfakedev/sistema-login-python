@@ -90,7 +90,7 @@ class App(ctk.CTk):
         # Imagem
         self.img = ctk.CTkImage(
             light_image=Image.open(
-                "Enter OTP-amico.png"
+                "assets/Enter OTP-amico.png"
             ),
             size=(250, 250)
         )
@@ -691,8 +691,6 @@ class App(ctk.CTk):
 
         nome_atual = usuario[1]
 
-        senha_atual = usuario[2]
-
         self.janela_edicao = ctk.CTkToplevel(
             self
         )
@@ -759,11 +757,7 @@ class App(ctk.CTk):
             pady=5
         )
 
-        self.entry_editar_senha.insert(
-            0,
-            senha_atual
-        )
-
+        
         # Mensagem
         self.lb_editar_resultado = ctk.CTkLabel(
             self.janela_edicao,
